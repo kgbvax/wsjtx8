@@ -107,18 +107,20 @@ private Q_SLOTS:
     QCOMPARE (static_cast<quint32> (NetworkMessage::StartCQ), 52u);
     QCOMPARE (static_cast<quint32> (NetworkMessage::SetTxOffset), 53u);
     QCOMPARE (static_cast<quint32> (NetworkMessage::DropQSO), 54u);
+    QCOMPARE (static_cast<quint32> (NetworkMessage::SetMyCall), 55u);
     QVERIFY (NetworkMessage::is_known_type (NetworkMessage::AnnotationInfo));
     QVERIFY (!NetworkMessage::is_known_type (NetworkMessage::maximum_message_type_));
     QVERIFY (!NetworkMessage::is_known_type (49));
     QVERIFY (NetworkMessage::is_known_type (50));
     QVERIFY (NetworkMessage::is_known_type (53));
     QVERIFY (NetworkMessage::is_known_type (54));
-    QVERIFY (!NetworkMessage::is_known_type (55));
+    QVERIFY (NetworkMessage::is_known_type (55));
+    QVERIFY (!NetworkMessage::is_known_type (56));
   }
 
   void readerKeepsOtherTypesUnrecognized ()
   {
-    NetworkMessage::Reader in {message (55)};
+    NetworkMessage::Reader in {message (56)};
     QCOMPARE (in.type (), NetworkMessage::maximum_message_type_);
     NetworkMessage::Reader in2 {message (17)};
     QCOMPARE (in2.type (), NetworkMessage::maximum_message_type_);
@@ -137,11 +139,14 @@ private Q_SLOTS:
     QSignalSpy cq_spy {&client, &MessageClient::start_cq};
     QSignalSpy offset_spy {&client, &MessageClient::set_tx_offset};
     QSignalSpy drop_spy {&client, &MessageClient::drop_qso};
+    QSignalSpy call_spy {&client, &MessageClient::set_my_call};
     send (message (NetworkMessage::EnableTx, [] (QDataStream& out) {out << true;}));
     send (message (NetworkMessage::StartCQ, [] (QDataStream& out) {out << QByteArray {"DX"};}));
     send (message (NetworkMessage::SetTxOffset, [] (QDataStream& out) {out << quint32 {1234};}));
     send (message (NetworkMessage::DropQSO, [] (QDataStream& out) {out << QByteArray {"K1ABC"} << true;}));
+    send (message (NetworkMessage::SetMyCall, [] (QDataStream& out) {out << QByteArray {"DL9ET/P"};}));
     settle ();
+    QCOMPARE (call_spy.count (), 0);
     QCOMPARE (enable_spy.count (), 0);
     QCOMPARE (cq_spy.count (), 0);
     QCOMPARE (offset_spy.count (), 0);
@@ -167,7 +172,7 @@ private Q_SLOTS:
     in >> version >> names;
     QCOMPARE (in.status (), QDataStream::Ok);
     QCOMPARE (version, 1u);
-    QCOMPARE (names, QByteArray {"tx-enable,cq,set-tx-df,drop-qso"});
+    QCOMPARE (names, QByteArray {"tx-enable,cq,set-tx-df,drop-qso,set-my-call"});
   }
 
   void incomingExtensionMessages ()
@@ -217,6 +222,22 @@ private Q_SLOTS:
     QCOMPARE (drop_spy[1][1].toBool (), false);
   }
 
+  void incomingSetMyCall ()
+  {
+    QObject owner;
+    auto& client = make_client (owner);
+    client.enable (true);
+    receive (300);
+
+    QSignalSpy call_spy {&client, &MessageClient::set_my_call};
+    send (message (NetworkMessage::SetMyCall, [] (QDataStream& out) {out << QByteArray {"DL9ET/P"};}));
+    // an empty call clears the temporary callsign
+    send (message (NetworkMessage::SetMyCall, [] (QDataStream& out) {out << QByteArray {};}));
+    QTRY_COMPARE_WITH_TIMEOUT (call_spy.count (), 2, 2000);
+    QCOMPARE (call_spy[0][0].toString (), QString {"DL9ET/P"});
+    QCOMPARE (call_spy[1][0].toString (), QString {});
+  }
+
   void messagesWithoutTheirFieldAreIgnored ()
   {
     QObject owner;
@@ -234,7 +255,10 @@ private Q_SLOTS:
     send (message (NetworkMessage::DropQSO));
     // the call alone, without Keep Tx, is too short
     send (message (NetworkMessage::DropQSO, [] (QDataStream& out) {out << QByteArray {"K1ABC"};}));
+    QSignalSpy call_spy {&client, &MessageClient::set_my_call};
+    send (message (NetworkMessage::SetMyCall));
     settle ();
+    QCOMPARE (call_spy.count (), 0);
     QCOMPARE (drop_spy.count (), 0);
     QCOMPARE (enable_spy.count (), 0);
     QCOMPARE (cq_spy.count (), 0);

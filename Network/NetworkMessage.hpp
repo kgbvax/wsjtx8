@@ -549,8 +549,8 @@
  *      Sent after each Heartbeat message. "Version" is the version
  *      of the extension contract, currently 1. "Names" is a comma
  *      separated list of the supported extensions, currently
- *      "tx-enable,cq,set-tx-df,drop-qso". A server must ignore names that it
- *      does not know.
+ *      "tx-enable,cq,set-tx-df,drop-qso,set-my-call". A server must
+ *      ignore names that it does not know.
  *
  *
  * Enable Tx      In       51                     quint32
@@ -607,6 +607,31 @@
  *      false, "Enable Tx" goes off. A Status message follows at
  *      once. The Tx offset does not change and the Tx watchdog is
  *      not reset. Extension name "drop-qso".
+ *
+ *
+ * Set My Call    In       55                     quint32
+ *                         Id (unique key)        utf8
+ *                         Call                   utf8
+ *
+ *      Sets a temporary station callsign for this run of WSJT-X, in
+ *      the way that the Location message sets a temporary grid. The
+ *      temporary callsign is not saved. An empty "Call" clears it,
+ *      and so does a "Call" equal to the configured callsign. Only
+ *      the configured callsign and the configured base callsign with
+ *      the suffix "/P" are accepted (without regard to case), for
+ *      example "DL9ET" and "DL9ET/P" when the configured callsign is
+ *      "DL9ET". The message is ignored while WSJT-X transmits or
+ *      tunes, while "Enable Tx" is on, and while a special operating
+ *      activity (Fox, Hound, a contest) is selected. On a change the
+ *      base callsign, the CW ID and the standard messages are
+ *      generated again, and the selected Tx message does not change.
+ *      A Status message follows at once, also when the message is
+ *      ignored or changes nothing, so that the "DE call" of that
+ *      Status gives the callsign in use. The PSKReporter receiver
+ *      callsign stays the configured callsign. Accepting the
+ *      Settings dialog clears the temporary callsign. The status bar
+ *      shows "Call override: <call>" while a temporary callsign is
+ *      set. Extension name "set-my-call".
  */
 
 #include <QDataStream>
@@ -650,6 +675,7 @@ namespace NetworkMessage
       StartCQ = 52,
       SetTxOffset = 53,
       DropQSO = 54,
+      SetMyCall = 55,
       maximum_extension_type_   // ONLY add new extension types
                                 // immediately before here
     };

@@ -716,6 +716,7 @@ MainWindow::MainWindow(QDir const& temp_directory, bool multiple,
   connect (m_messageClient, &MessageClient::start_cq, this, &MainWindow::remote_start_cq);
   connect (m_messageClient, &MessageClient::set_tx_offset, this, &MainWindow::remote_set_tx_offset);
   connect (m_messageClient, &MessageClient::drop_qso, this, &MainWindow::remote_drop_qso);
+  connect (m_messageClient, &MessageClient::set_my_call, this, &MainWindow::remote_set_my_call);
 
   // Hook up WSPR band hopping
   connect (ui->band_hopping_schedule_push_button, &QPushButton::clicked
@@ -3566,8 +3567,16 @@ void MainWindow::on_actionSettings_triggered()           // Setup Dialog (Settin
   auto my_grid = m_config.my_grid ();
   SpecOp nContest0=m_specOp;
   auto psk_on = m_config.spot_to_psk_reporter ();
+  // accepting the dialog clears a temporary callsign of Set My Call
+  bool const had_call_override = m_config.dynamic_callsign ().size ();
   if (QDialog::Accepted == m_config.exec ()) {
     checkMSK144ContestType();
+    update_call_override_label ();
+    if (had_call_override) {
+      // the standard messages still carry the temporary callsign
+      m_bMyCallStd = stdCall (m_config.my_callsign ());
+      genStdMsgs (m_rpt, true);
+    }
     if (m_config.my_callsign () != callsign) {
       m_baseCall = Radio::base_callsign (m_config.my_callsign ());
       ui->tx1->setEnabled (elide_tx1_not_allowed () || ui->tx1->isEnabled ());
@@ -4377,6 +4386,13 @@ void MainWindow::createStatusBar()                           //createStatusBar
   config_label.setFrameStyle (QFrame::Panel | QFrame::Sunken);
   statusBar()->addWidget (&config_label);
   config_label.hide ();         // only shown for non-default configuration
+
+  call_override_label.setAlignment (Qt::AlignHCenter);
+  call_override_label.setMinimumSize (QSize {120, 18});
+  call_override_label.setStyleSheet ("QLabel{color: #000000; background-color: #ffa500}");
+  call_override_label.setFrameStyle (QFrame::Panel | QFrame::Sunken);
+  statusBar()->addWidget (&call_override_label);
+  call_override_label.hide ();  // only shown while Set My Call is active
 
   mode_label.setAlignment (Qt::AlignHCenter);
   mode_label.setMinimumSize (QSize {80, 18});
@@ -12987,7 +13003,9 @@ void MainWindow::pskSetLocal ()
   if (rig_information.contains("OmniRig")) rig_information = "N/A (OmniRig)";
   if (rig_information == "FLRig") rig_information = "N/A (FLRig)";
   if (rig_information.contains("TCI Cli")) rig_information = "N/A (TCI)";
-  m_psk_Reporter.setLocalStation(m_config.my_callsign (), m_config.my_grid (), antenna_description, rig_information);
+  // the receiver callsign stays the configured callsign while Set My
+  // Call is active
+  m_psk_Reporter.setLocalStation(m_config.configured_callsign (), m_config.my_grid (), antenna_description, rig_information);
 }
 
 void MainWindow::transmitDisplay (bool transmitting)
@@ -15476,6 +15494,72 @@ void MainWindow::remote_drop_qso (QString const& call, bool keep_tx)
       auto_tx_mode (false);
     }
   statusUpdate ();
+}
+
+// UDP extension message Set My Call, see Network/NetworkMessage.hpp
+void MainWindow::remote_set_my_call (QString const& call)
+{
+  auto const requested = call.trimmed ().toUpper ();
+  auto const configured = m_config.configured_callsign ().trimmed ().toUpper ();
+  // the station must be idle, so that no message goes out with a
+  // mix of two callsigns
+  if (m_transmitting || m_tune || m_auto)
+    {
+      qDebug () << "Set My Call ignored, transmitting, tuning or Enable Tx on";
+      statusUpdate ();
+      return;
+    }
+  if (SpecOp::NONE != m_specOp)
+    {
+      qDebug () << "Set My Call ignored in a special operating activity";
+      statusUpdate ();
+      return;
+    }
+  // only the configured callsign and its base callsign with /P, a
+  // standard type 2 suffix of the 77-bit messages
+  auto const portable = Radio::base_callsign (configured) + "/P";
+  if (requested.size () && requested != configured && requested != portable)
+    {
+      qDebug () << "Set My Call ignored, not" << configured << "or" << portable << ":" << call;
+      statusUpdate ();
+      return;
+    }
+  // the configured callsign clears the temporary callsign
+  auto const override_call = requested == configured ? QString {} : requested;
+  auto const old_callsign = m_config.my_callsign ();
+  m_config.set_dynamic_callsign (override_call);
+  update_call_override_label ();
+  if (m_config.my_callsign () != old_callsign)
+    {
+      // the same steps as for a new callsign in the Settings dialog
+      auto const my_callsign = m_config.my_callsign ();
+      m_baseCall = Radio::base_callsign (my_callsign);
+      m_bMyCallStd = stdCall (my_callsign);
+      ui->tx1->setEnabled (elide_tx1_not_allowed () || ui->tx1->isEnabled ());
+      auto cw_call = my_callsign.toLatin1 ();
+      morse_ (cw_call.data (), const_cast<int *> (icw), &m_ncw, (FCL)cw_call.length ());
+      // unconditional, so that Tx5 also gets the new callsign,
+      // genStdMsgs does not change the selected Tx message
+      genStdMsgs (m_rpt, true);
+    }
+  // also after an ignored message or no change, the DE call of this
+  // Status gives the callsign in use
+  statusUpdate ();
+}
+
+void MainWindow::update_call_override_label ()
+{
+  auto const override_call = m_config.dynamic_callsign ();
+  if (override_call.size ())
+    {
+      call_override_label.setText (tr ("Call override: %1").arg (override_call));
+      call_override_label.show ();
+    }
+  else
+    {
+      call_override_label.clear ();
+      call_override_label.hide ();
+    }
 }
 
 void MainWindow::remote_configure (QString const& mode, quint32 frequency_tolerance

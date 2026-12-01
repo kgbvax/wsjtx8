@@ -99,7 +99,14 @@ public:
   bool restart_audio_output () const;
   bool restart_tci () const;
 
+  // the station callsign in use: the temporary callsign of
+  // set_dynamic_callsign if one is set, else the configured callsign
   QString my_callsign () const;
+  // the callsign from the Settings dialog, without the temporary
+  // callsign, for example for the PSKReporter receiver
+  QString configured_callsign () const;
+  // the temporary callsign, empty if none is set
+  QString dynamic_callsign () const;
   QString my_grid () const;
   QString Field_Day_Exchange() const;
   QString RTTY_Exchange() const;
@@ -344,6 +351,11 @@ public:
 
   // Set the dynamic grid which is only used if configuration setting is enabled.
   void set_location (QString const&);
+
+  // Set a temporary station callsign for this run, it is not saved.
+  // An empty callsign clears it. Accepting the Settings dialog also
+  // clears it. Used by the UDP extension message Set My Call.
+  void set_dynamic_callsign (QString const&);
 
   // This method queries if a CAT and PTT connection is operational.
   bool is_transceiver_online () const;

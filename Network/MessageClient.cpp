@@ -459,6 +459,20 @@ void MessageClient::impl::parse_message (QByteArray const& msg)
               }
               break;
 
+            case NetworkMessage::SetMyCall:
+              {
+                QByteArray call;
+                in >> call;
+                TRACE_UDP ("Set My Call call:" << call);
+                // the field is required, an empty call clears the
+                // temporary callsign
+                if (check_status (in) == OK)
+                  {
+                    Q_EMIT self_->set_my_call (QString::fromUtf8 (call));
+                  }
+              }
+              break;
+
             default:
               // Ignore
               //
@@ -510,7 +524,7 @@ void MessageClient::impl::announce_extensions ()
     {
       QByteArray message;
       NetworkMessage::Builder out {&message, NetworkMessage::Extensions, id_, schema_};
-      out << NetworkMessage::extensions_version << QByteArray {"tx-enable,cq,set-tx-df,drop-qso"};
+      out << NetworkMessage::extensions_version << QByteArray {"tx-enable,cq,set-tx-df,drop-qso,set-my-call"};
       TRACE_UDP ("version:" << NetworkMessage::extensions_version);
       send_message (out, message, false, true);
     }

@@ -798,6 +798,7 @@ private:
   bool frequency_calibration_disabled_; // not persistent
   unsigned transceiver_command_number_;
   QString dynamic_grid_;
+  QString dynamic_callsign_;    // not persistent, see set_dynamic_callsign
 
   // configuration fields that we publish
   QString my_callsign_;
@@ -1024,7 +1025,12 @@ bool Configuration::restart_audio_input () const {return m_->restart_sound_input
 bool Configuration::restart_audio_output () const {return m_->restart_sound_output_device_;}
 bool Configuration::restart_tci () const {return m_->restart_tci_device_;}
 auto Configuration::type_2_msg_gen () const -> Type2MsgGen {return m_->type_2_msg_gen_;}
-QString Configuration::my_callsign () const {return m_->my_callsign_;}
+QString Configuration::my_callsign () const
+{
+  return m_->dynamic_callsign_.size () ? m_->dynamic_callsign_ : m_->my_callsign_;
+}
+QString Configuration::configured_callsign () const {return m_->my_callsign_;}
+QString Configuration::dynamic_callsign () const {return m_->dynamic_callsign_;}
 QFont Configuration::text_font () const {return m_->font_;}
 QFont Configuration::decoded_text_font () const {return m_->decoded_text_font_;}
 qint32 Configuration::id_interval () const {return m_->id_interval_;}
@@ -1643,6 +1649,12 @@ void Configuration::set_location (QString const& grid_descriptor)
   // change the dynamic grid
   // qDebug () << "Configuration::set_location - location:" << grid_descriptor;
   m_->dynamic_grid_ = grid_descriptor.trimmed ();
+}
+
+void Configuration::set_dynamic_callsign (QString const& callsign)
+{
+  // the caller checks the callsign, see MainWindow::remote_set_my_call
+  m_->dynamic_callsign_ = callsign.trimmed ().toUpper ();
 }
 
 void Configuration::setSpecial_Q65_Pileup()
@@ -3387,6 +3399,8 @@ void Configuration::impl::accept ()
   //           << "reset o/p:" << restart_sound_output_device_;
 
   my_callsign_ = ui_->callsign_line_edit->text ();
+  // the operator set the callsign, a temporary callsign ends here
+  dynamic_callsign_.clear ();
   my_grid_ = ui_->grid_line_edit->text ();
   FD_exchange_= ui_->Field_Day_Exchange->text ().toUpper ();
   RTTY_exchange_= ui_->RTTY_Exchange->text ().toUpper ();
