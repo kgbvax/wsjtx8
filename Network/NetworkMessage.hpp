@@ -618,9 +618,13 @@
  *      temporary callsign is not saved. An empty "Call" clears it,
  *      and so does a "Call" equal to the configured callsign. Only
  *      the configured callsign and the configured base callsign with
- *      the suffix "/P" are accepted (without regard to case), for
- *      example "DL9ET" and "DL9ET/P" when the configured callsign is
- *      "DL9ET". The message is ignored while WSJT-X transmits or
+ *      a suffix of 1 to 4 letters or digits are accepted (without
+ *      regard to case), for example "DL9ET", "DL9ET/P", "DL9ET/A" and
+ *      "DL9ET/QRP" when the configured callsign is "DL9ET". A suffix
+ *      other than /P or /R makes a nonstandard callsign, which the
+ *      77-bit messages send in full in CQ and as a hash in replies,
+ *      as when the operator sets it in the Settings dialog. The
+ *      message is ignored while WSJT-X transmits or
  *      tunes, while "Enable Tx" is on, and while a special operating
  *      activity (Fox, Hound, a contest) is selected. On a change the
  *      base callsign, the CW ID and the standard messages are
