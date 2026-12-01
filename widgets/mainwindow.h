@@ -459,6 +459,8 @@ private slots:
   void remote_start_cq (QString const& modifier);
   void remote_set_tx_offset (quint32 offset);
   void remote_drop_qso (QString const& call, bool keep_tx);
+  void remote_set_my_call (QString const& call);
+  void update_call_override_label ();
   void select_tx6 (bool restart_transmission);
   void callSandP2(int nline);
   void refreshHoundQueueDisplay();
@@ -796,6 +798,7 @@ private:
   // labels in status bar
   QLabel tx_status_label;
   QLabel config_label;
+  QLabel call_override_label;   // shown while Set My Call is active
   QLabel mode_label;
   QLabel last_tx_label;
   QLabel auto_tx_label;

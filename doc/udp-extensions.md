@@ -1,6 +1,6 @@
 # UDP extension messages
 
-This fork of WSJT-X adds five messages to the WSJT-X UDP message protocol. An automation client, for example 75auto, uses them to start a CQ, to turn transmit on and off, to set the Tx offset, and to end the QSO with one station. Stock WSJT-X has no UDP message for these actions.
+This fork of WSJT-X adds six messages to the WSJT-X UDP message protocol. An automation client, for example 75auto, uses them to start a CQ, to turn transmit on and off, to set the Tx offset, to end the QSO with one station, and to set a temporary station callsign. Stock WSJT-X has no UDP message for these actions.
 
 This document is for the writers of clients. `Network/NetworkMessage.hpp` is the reference for the wire format. `Network/udp-extensions-plan.md` holds the design notes and the findings from the source code.
 
@@ -13,16 +13,17 @@ This document is for the writers of clients. `Network/NetworkMessage.hpp` is the
 | 52 | Start CQ | In | Modifier (utf8) | `cq` |
 | 53 | Set Tx Offset | In | Offset (quint32, Hz) | `set-tx-df` |
 | 54 | Drop QSO | In | Call (utf8), Keep Tx (bool) | `drop-qso` |
+| 55 | Set My Call | In | Call (utf8) | `set-my-call` |
 
 "Out" means that WSJT-X sends the message. "In" means that WSJT-X receives the message from a client.
 
-The extension contract has the version 1. The type numbers are final. Drop QSO came later than the other four messages. A client finds it by its name in the announcement, not by the version.
+The extension contract has the version 1. The type numbers are final. Drop QSO and Set My Call came later than the other four messages. A client finds them by their names in the announcement, not by the version.
 
 ## Message numbers
 
 The stock protocol uses the types 0 to 16. The extensions use fixed numbers from 50. If upstream WSJT-X adds new types, the new types get the next free number after 16. Thus they cannot collide with the extensions.
 
-WSJT-X accepts the stock types and the types 50 to 54. It treats every other type as unrecognized and ignores it. This is the same as in stock WSJT-X.
+WSJT-X accepts the stock types and the types 50 to 55. It treats every other type as unrecognized and ignores it. This is the same as in stock WSJT-X.
 
 ## Wire format
 
@@ -54,7 +55,7 @@ WSJT-X sends this message directly after each Heartbeat. A Heartbeat goes out ev
 | Field | Type | Value |
 |---|---|---|
 | Version | quint32 | The version of the extension contract, now 1. |
-| Names | utf8 | A comma-separated list of the supported extensions, now `tx-enable,cq,set-tx-df,drop-qso`. |
+| Names | utf8 | A comma-separated list of the supported extensions, now `tx-enable,cq,set-tx-df,drop-qso,set-my-call`. |
 
 A client uses this message to find out whether the WSJT-X instance is patched. Stock WSJT-X never sends type 50. If a client receives a Heartbeat but no Extensions message, the instance is stock WSJT-X, or "Accept UDP requests" is off.
 
@@ -136,6 +137,56 @@ Otherwise WSJT-X does these steps:
 
 The message does not reset the Tx watchdog, and the Tx offset does not change.
 
+## Set My Call (55, in)
+
+| Field | Type | Value |
+|---|---|---|
+| Call | utf8 | The temporary station callsign. Empty to clear it. |
+
+The message sets a temporary station callsign for this run of WSJT-X. The Location message (11) sets a temporary grid in the same way. WSJT-X does not save the temporary callsign. After a restart, WSJT-X uses the callsign from the Settings dialog again.
+
+The temporary callsign is for an antenna A/B test that uses two callsigns. PSKReporter suppresses a repeat report of the same callsign from one receiver for about 20 minutes. A second callsign, for example `DL9ET/P`, thus gives new reports for the second antenna.
+
+WSJT-X ignores the message in these cases:
+
+1. WSJT-X transmits or tunes.
+2. "Enable Tx" is on.
+3. A special operating activity is selected in Settings, for example Fox, Hound, or a contest.
+4. Call is not empty, not the configured callsign, and not the configured base callsign with the suffix `/P`. The compare ignores case. For the configured callsign `DL9ET`, only `DL9ET` and `DL9ET/P` are accepted. `/P` is a standard suffix of the 77-bit messages, so the callsign is not hashed.
+
+An empty Call, or a Call equal to the configured callsign, clears the temporary callsign.
+
+If the callsign in use changes, WSJT-X does these steps:
+
+1. It calculates the base callsign and the CW ID again, and enables or disables Tx1, as for a new callsign in the Settings dialog.
+2. It generates the standard messages, Tx5 and Tx6 included. The selected Tx message does not change.
+3. While a temporary callsign is set, the status bar shows `Call override: <call>`.
+
+WSJT-X sends a Status message at once. It also sends it when it ignores the message, or when the callsign does not change. The "DE call" field of this Status always gives the callsign in use. Thus a client sends Set My Call and then waits for a Status with the requested DE call.
+
+The PSKReporter receiver callsign stays the configured callsign. The spots of other stations that WSJT-X sends to PSKReporter thus do not change.
+
+When the operator accepts the Settings dialog with OK, WSJT-X clears the temporary callsign. The Settings dialog always shows the configured callsign.
+
+### Test Set My Call by hand
+
+Do this test with a configured callsign of `DL9ET`. WSJT-X is a UDP client. It sends to the UDP server port, 2237 by default, and receives on its own random port. Thus you cannot send a message to port 2237. The script `tests/udp_set_my_call.py` takes the place of the server. It waits for a Heartbeat and sends Set My Call to the sender of that Heartbeat. Then it prints the DE call of each Status that follows. The script needs Python 3 and no other packages.
+
+Before the test, stop every other program that uses the UDP server port, for example 75auto, JTAlert, or GridTracker. Run the script on the computer that the UDP server address in Settings names.
+
+1. In Settings, on the Reporting tab, set "Accept UDP requests" on.
+2. Set "Enable Tx" off and make sure that WSJT-X does not transmit.
+3. Run `python3 tests/udp_set_my_call.py DL9ET/P`. The script waits up to 15 seconds for the next Heartbeat.
+4. Make sure that the next Status message has the DE call `DL9ET/P`.
+5. Make sure that the Tx6 message is `CQ DL9ET/P JO32`, or the CQ with your grid.
+6. Make sure that the status bar shows `Call override: DL9ET/P`.
+7. Open Settings. Make sure that the callsign field shows `DL9ET`. Click Cancel.
+8. Set "Enable Tx" on and run the script with the call `DL9ET`. Make sure that the Status still has the DE call `DL9ET/P`, because WSJT-X ignores the message.
+9. Set "Enable Tx" off. Run the script with the call `DL9XX/P`. Make sure that the Status still has the DE call `DL9ET/P`.
+10. Restart WSJT-X. Make sure that the DE call is `DL9ET` and that the status bar shows no override.
+
+You can also run the script with an empty call (`""`), or open Settings and click OK. Both clear the temporary callsign.
+
 ## Example datagrams
 
 These examples use the Id `WSJT-X` and schema 3. The bytes are in hexadecimal.
@@ -171,6 +222,22 @@ ad bc cb da  00 00 00 03  00 00 00 36
 00 00 00 06  57 53 4a 54 2d 58
 00 00 00 05  4b 31 41 42 43
 01
+```
+
+Set My Call with DL9ET/P:
+
+```text
+ad bc cb da  00 00 00 03  00 00 00 37
+00 00 00 06  57 53 4a 54 2d 58
+00 00 00 07  44 4c 39 45 54 2f 50
+```
+
+Set My Call with an empty call, which clears the temporary callsign:
+
+```text
+ad bc cb da  00 00 00 03  00 00 00 37
+00 00 00 06  57 53 4a 54 2d 58
+00 00 00 00
 ```
 
 ## Tests
