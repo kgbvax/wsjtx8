@@ -145,14 +145,16 @@ The message does not reset the Tx watchdog, and the Tx offset does not change.
 
 The message sets a temporary station callsign for this run of WSJT-X. The Location message (11) sets a temporary grid in the same way. WSJT-X does not save the temporary callsign. After a restart, WSJT-X uses the callsign from the Settings dialog again.
 
-The temporary callsign is for an antenna A/B test that uses two callsigns. PSKReporter suppresses a repeat report of the same callsign from one receiver for about 20 minutes. A second callsign, for example `DL9ET/P`, thus gives new reports for the second antenna.
+The temporary callsign is for an antenna A/B test that uses two callsigns. PSKReporter suppresses a repeat report of the same callsign from one receiver for about 20 minutes. A second and a third callsign, for example `DL9ET/A` and `DL9ET/B`, thus give new reports for each antenna.
 
 WSJT-X ignores the message in these cases:
 
 1. WSJT-X transmits or tunes.
 2. "Enable Tx" is on.
 3. A special operating activity is selected in Settings, for example Fox, Hound, or a contest.
-4. Call is not empty, not the configured callsign, and not the configured base callsign with the suffix `/P`. The compare ignores case. For the configured callsign `DL9ET`, only `DL9ET` and `DL9ET/P` are accepted. `/P` is a standard suffix of the 77-bit messages, so the callsign is not hashed.
+4. Call is not empty, not the configured callsign, and not the configured base callsign with a suffix of 1 to 4 letters or digits. The compare ignores case. For the configured callsign `DL9ET`, WSJT-X accepts for example `DL9ET`, `DL9ET/P`, `DL9ET/A`, `DL9ET/B` and `DL9ET/QRP`. It ignores `DL9XX/P`, `PA/DL9ET`, `DL9ET/P/A` and `DL9ET/QRPP1`.
+
+`/P` and `/R` are standard suffixes of the 77-bit messages (FT8, FT4 and others). Every other suffix makes a nonstandard callsign. The 77-bit messages send a nonstandard callsign in full in a CQ, without the grid, and as a hash in the messages of a QSO, for example `<DL9ET/A> K1ABC -10`. WSJT-X then behaves as when the operator sets that callsign in the Settings dialog. The decoder calculates the hash of the new callsign at the next decode, so replies to the hash show the full callsign.
 
 An empty Call, or a Call equal to the configured callsign, clears the temporary callsign.
 
@@ -178,11 +180,11 @@ Before the test, stop every other program that uses the UDP server port, for exa
 2. Set "Enable Tx" off and make sure that WSJT-X does not transmit.
 3. Run `python3 tests/udp_set_my_call.py DL9ET/P`. The script waits up to 15 seconds for the next Heartbeat.
 4. Make sure that the next Status message has the DE call `DL9ET/P`.
-5. Make sure that the Tx6 message is `CQ DL9ET/P JO32`, or the CQ with your grid.
+5. Make sure that the Tx6 message is `CQ DL9ET/P JO32`, or the CQ with your grid. With `DL9ET/A`, the Tx6 message is `CQ DL9ET/A` without the grid, and the messages to a DX call show `<...>` around one of the callsigns.
 6. Make sure that the status bar shows `Call override: DL9ET/P`.
 7. Open Settings. Make sure that the callsign field shows `DL9ET`. Click Cancel.
 8. Set "Enable Tx" on and run the script with the call `DL9ET`. Make sure that the Status still has the DE call `DL9ET/P`, because WSJT-X ignores the message.
-9. Set "Enable Tx" off. Run the script with the call `DL9XX/P`. Make sure that the Status still has the DE call `DL9ET/P`.
+9. Set "Enable Tx" off. Run the script with the call `DL9XX/P`. Make sure that the Status still has the DE call `DL9ET/P`. Then run the script with the call `DL9ET/A`, and make sure that the DE call is `DL9ET/A`.
 10. Restart WSJT-X. Make sure that the DE call is `DL9ET` and that the status bar shows no override.
 
 You can also run the script with an empty call (`""`), or open Settings and click OK. Both clear the temporary callsign.

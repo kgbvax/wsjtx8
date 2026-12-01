@@ -6,6 +6,7 @@
 
 #include "Network/NetworkMessage.hpp"
 #include "Network/MessageClient.hpp"
+#include "Network/SetMyCall.hpp"
 
 // Tests for the UDP extension messages of this fork, see
 // Network/NetworkMessage.hpp. A QUdpSocket on the loop-back interface
@@ -236,6 +237,40 @@ private Q_SLOTS:
     QTRY_COMPARE_WITH_TIMEOUT (call_spy.count (), 2, 2000);
     QCOMPARE (call_spy[0][0].toString (), QString {"DL9ET/P"});
     QCOMPARE (call_spy[1][0].toString (), QString {});
+  }
+
+  void setMyCallRule_data ()
+  {
+    QTest::addColumn<QString> ("call");
+    QTest::addColumn<QString> ("configured");
+    QTest::addColumn<bool> ("allowed");
+    QTest::addColumn<QString> ("override_call");
+    QTest::newRow ("empty clears") << "" << "DL9ET" << true << "";
+    QTest::newRow ("configured clears") << "dl9et" << "DL9ET" << true << "";
+    QTest::newRow ("/P") << "DL9ET/P" << "DL9ET" << true << "DL9ET/P";
+    QTest::newRow ("/A lower case") << " dl9et/a " << "DL9ET" << true << "DL9ET/A";
+    QTest::newRow ("/B") << "DL9ET/B" << "DL9ET" << true << "DL9ET/B";
+    QTest::newRow ("/QRP") << "DL9ET/QRP" << "DL9ET" << true << "DL9ET/QRP";
+    QTest::newRow ("digit suffix") << "DL9ET/7" << "DL9ET" << true << "DL9ET/7";
+    QTest::newRow ("suffix too long") << "DL9ET/QRPP1" << "DL9ET" << false << "";
+    QTest::newRow ("empty suffix") << "DL9ET/" << "DL9ET" << false << "";
+    QTest::newRow ("two suffixes") << "DL9ET/P/A" << "DL9ET" << false << "";
+    QTest::newRow ("prefix") << "PA/DL9ET" << "DL9ET" << false << "";
+    QTest::newRow ("other call") << "DL9XX/P" << "DL9ET" << false << "";
+    QTest::newRow ("longer call") << "DL9ETX/P" << "DL9ET" << false << "";
+    QTest::newRow ("compound configured") << "DL9ET/A" << "PA/DL9ET" << true << "DL9ET/A";
+    QTest::newRow ("no configured call") << "DL9ET/P" << "" << false << "";
+  }
+
+  void setMyCallRule ()
+  {
+    QFETCH (QString, call);
+    QFETCH (QString, configured);
+    QFETCH (bool, allowed);
+    QFETCH (QString, override_call);
+    QString result {"unchanged"};
+    QCOMPARE (SetMyCall::override_for (call, configured, &result), allowed);
+    QCOMPARE (result, allowed ? override_call : QString {"unchanged"});
   }
 
   void messagesWithoutTheirFieldAreIgnored ()

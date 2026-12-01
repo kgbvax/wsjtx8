@@ -1,5 +1,6 @@
 //---------------------------------------------------------- MainWindow
 #include "mainwindow.h"
+#include "Network/SetMyCall.hpp"
 
 #include <QAudio>
 #include <QAudioOutput>
@@ -15499,8 +15500,6 @@ void MainWindow::remote_drop_qso (QString const& call, bool keep_tx)
 // UDP extension message Set My Call, see Network/NetworkMessage.hpp
 void MainWindow::remote_set_my_call (QString const& call)
 {
-  auto const requested = call.trimmed ().toUpper ();
-  auto const configured = m_config.configured_callsign ().trimmed ().toUpper ();
   // the station must be idle, so that no message goes out with a
   // mix of two callsigns
   if (m_transmitting || m_tune || m_auto)
@@ -15515,17 +15514,16 @@ void MainWindow::remote_set_my_call (QString const& call)
       statusUpdate ();
       return;
     }
-  // only the configured callsign and its base callsign with /P, a
-  // standard type 2 suffix of the 77-bit messages
-  auto const portable = Radio::base_callsign (configured) + "/P";
-  if (requested.size () && requested != configured && requested != portable)
+  // the configured callsign, its base callsign with a suffix of 1 to
+  // 4 letters or digits, or empty (which clears the temporary call)
+  QString override_call;
+  if (!SetMyCall::override_for (call, m_config.configured_callsign (), &override_call))
     {
-      qDebug () << "Set My Call ignored, not" << configured << "or" << portable << ":" << call;
+      qDebug () << "Set My Call ignored, not" << m_config.configured_callsign ()
+                << "or its base callsign with a suffix:" << call;
       statusUpdate ();
       return;
     }
-  // the configured callsign clears the temporary callsign
-  auto const override_call = requested == configured ? QString {} : requested;
   auto const old_callsign = m_config.my_callsign ();
   m_config.set_dynamic_callsign (override_call);
   update_call_override_label ();

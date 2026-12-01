@@ -10,7 +10,13 @@ Status messages that follow.
 Stop every other program that uses the server port first, for example
 75auto, JTAlert or GridTracker.
 
+WSJT-X accepts the configured callsign and its base callsign with a
+suffix of 1 to 4 letters or digits, for example DL9ET/P, DL9ET/A or
+DL9ET/QRP. The script sends any CALL, so that you can also test that
+WSJT-X ignores a call that is not allowed.
+
 Usage: udp_set_my_call.py CALL [--port 2237] [--wait 5]
+       udp_set_my_call.py DL9ET/A
        udp_set_my_call.py ""      (clears the temporary callsign)
 """
 
