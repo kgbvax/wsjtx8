@@ -15514,13 +15514,12 @@ void MainWindow::remote_set_my_call (QString const& call)
       statusUpdate ();
       return;
     }
-  // the configured callsign, its base callsign with a suffix of 1 to
-  // 4 letters or digits, or empty (which clears the temporary call)
+  // any callsign, or empty or the configured callsign (which clears
+  // the temporary call), see SetMyCall::override_for
   QString override_call;
   if (!SetMyCall::override_for (call, m_config.configured_callsign (), &override_call))
     {
-      qDebug () << "Set My Call ignored, not" << m_config.configured_callsign ()
-                << "or its base callsign with a suffix:" << call;
+      qDebug () << "Set My Call ignored, not a callsign:" << call;
       statusUpdate ();
       return;
     }

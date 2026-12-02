@@ -249,17 +249,23 @@ private Q_SLOTS:
     QTest::newRow ("configured clears") << "dl9et" << "DL9ET" << true << "";
     QTest::newRow ("/P") << "DL9ET/P" << "DL9ET" << true << "DL9ET/P";
     QTest::newRow ("/A lower case") << " dl9et/a " << "DL9ET" << true << "DL9ET/A";
-    QTest::newRow ("/B") << "DL9ET/B" << "DL9ET" << true << "DL9ET/B";
     QTest::newRow ("/QRP") << "DL9ET/QRP" << "DL9ET" << true << "DL9ET/QRP";
-    QTest::newRow ("digit suffix") << "DL9ET/7" << "DL9ET" << true << "DL9ET/7";
-    QTest::newRow ("suffix too long") << "DL9ET/QRPP1" << "DL9ET" << false << "";
+    QTest::newRow ("other call") << "DC2W" << "DL9ET" << true << "DC2W";
+    QTest::newRow ("other call with suffix") << "DL9XX/P" << "DL9ET" << true << "DL9XX/P";
+    QTest::newRow ("prefix") << "PA/DL9ET" << "DL9ET" << true << "PA/DL9ET";
+    QTest::newRow ("prefix and suffix") << "PA/DL9ET/P" << "DL9ET" << true << "PA/DL9ET/P";
+    QTest::newRow ("no configured call") << "DL9ET/P" << "" << true << "DL9ET/P";
+    QTest::newRow ("long suffix") << "DL9ET/QRPP1" << "DL9ET" << true << "DL9ET/QRPP1";
     QTest::newRow ("empty suffix") << "DL9ET/" << "DL9ET" << false << "";
-    QTest::newRow ("two suffixes") << "DL9ET/P/A" << "DL9ET" << false << "";
-    QTest::newRow ("prefix") << "PA/DL9ET" << "DL9ET" << false << "";
-    QTest::newRow ("other call") << "DL9XX/P" << "DL9ET" << false << "";
-    QTest::newRow ("longer call") << "DL9ETX/P" << "DL9ET" << false << "";
-    QTest::newRow ("compound configured") << "DL9ET/A" << "PA/DL9ET" << true << "DL9ET/A";
-    QTest::newRow ("no configured call") << "DL9ET/P" << "" << false << "";
+    QTest::newRow ("empty prefix") << "/DL9ET" << "DL9ET" << false << "";
+    QTest::newRow ("double slash") << "DL9ET//P" << "DL9ET" << false << "";
+    QTest::newRow ("four parts") << "PA/DL9ET/P/A" << "DL9ET" << false << "";
+    QTest::newRow ("space inside") << "DL9 ET" << "DL9ET" << false << "";
+    QTest::newRow ("angle brackets") << "<DL9ET>" << "DL9ET" << false << "";
+    QTest::newRow ("no digit") << "ABCD" << "DL9ET" << false << "";
+    QTest::newRow ("no letter") << "1234" << "DL9ET" << false << "";
+    QTest::newRow ("too short") << "D2" << "DL9ET" << false << "";
+    QTest::newRow ("too long") << "DL9ETDL9ETDL9ETX" << "DL9ET" << false << "";
   }
 
   void setMyCallRule ()
