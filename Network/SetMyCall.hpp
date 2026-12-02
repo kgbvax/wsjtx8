@@ -10,17 +10,18 @@
 // Network/NetworkMessage.hpp.
 namespace SetMyCall
 {
-  // The callsign to use for a requested Call: an empty string clears
-  // the temporary callsign. Returns false if the request is not
-  // allowed, then the callsign does not change.
+  // The callsign to use for a requested Call: an empty string or the
+  // configured callsign clears the temporary callsign. Returns false if
+  // the request is not a callsign, then the callsign does not change.
   //
-  // Allowed are an empty Call, the configured callsign, and the base
-  // callsign of the configured callsign with a suffix of 1 to 4
-  // letters or digits, for example /P, /A or /QRP. The compare does
-  // not regard case. /P and /R are standard suffixes of the 77-bit
-  // messages; other suffixes make a nonstandard callsign, which the
-  // 77-bit messages hash, as when the operator sets such a callsign
-  // in the Settings dialog.
+  // Any callsign is allowed, also one with another base callsign than
+  // the configured one (for example DC2W at the station of DL9ET): the
+  // program that sends the message decides which callsigns it uses. A
+  // callsign has 1 to 3 parts of letters and digits separated by "/",
+  // 3 to 15 characters in all, and a digit and a letter in it. The
+  // compare does not regard case. A compound or otherwise nonstandard
+  // callsign is hashed by the 77-bit messages, as when the operator
+  // sets it in the Settings dialog.
   inline bool override_for (QString const& call, QString const& configured_callsign
                             , QString * override_call)
   {
@@ -31,14 +32,11 @@ namespace SetMyCall
         override_call->clear ();
         return true;
       }
-    auto const base = Radio::base_callsign (configured);
-    if (!base.size ())
-      {
-        return false;
-      }
-    QRegularExpression const with_suffix {
-      "^" + QRegularExpression::escape (base) + "/[A-Z0-9]{1,4}$"};
-    if (!with_suffix.match (requested).hasMatch ())
+    QRegularExpression const callsign {"^[A-Z0-9]+(/[A-Z0-9]+){0,2}$"};
+    if (requested.size () < 3 || requested.size () > 15
+        || !callsign.match (requested).hasMatch ()
+        || !requested.contains (QRegularExpression {"[0-9]"})
+        || !requested.contains (QRegularExpression {"[A-Z]"}))
       {
         return false;
       }

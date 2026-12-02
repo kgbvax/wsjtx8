@@ -616,14 +616,17 @@
  *      Sets a temporary station callsign for this run of WSJT-X, in
  *      the way that the Location message sets a temporary grid. The
  *      temporary callsign is not saved. An empty "Call" clears it,
- *      and so does a "Call" equal to the configured callsign. Only
- *      the configured callsign and the configured base callsign with
- *      a suffix of 1 to 4 letters or digits are accepted (without
- *      regard to case), for example "DL9ET", "DL9ET/P", "DL9ET/A" and
- *      "DL9ET/QRP" when the configured callsign is "DL9ET". A suffix
- *      other than /P or /R makes a nonstandard callsign, which the
- *      77-bit messages send in full in CQ and as a hash in replies,
- *      as when the operator sets it in the Settings dialog. The
+ *      and so does a "Call" equal to the configured callsign. Any
+ *      callsign is accepted (without regard to case), also one with
+ *      another base callsign than the configured one, for example
+ *      "DL9ET/P", "DL9ET/QRP" or "DC2W" when the configured callsign
+ *      is "DL9ET": the server decides which callsigns it uses. A
+ *      callsign has 1 to 3 parts of letters and digits separated by
+ *      "/", 3 to 15 characters in all, with a digit and a letter; any
+ *      other "Call" is ignored. A compound callsign or a suffix other
+ *      than /P or /R makes a nonstandard callsign, which the 77-bit
+ *      messages send in full in CQ and as a hash in replies, as when
+ *      the operator sets it in the Settings dialog. The
  *      message is ignored while WSJT-X transmits or
  *      tunes, while "Enable Tx" is on, and while a special operating
  *      activity (Fox, Hound, a contest) is selected. On a change the
