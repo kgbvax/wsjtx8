@@ -15500,11 +15500,21 @@ void MainWindow::remote_drop_qso (QString const& call, bool keep_tx)
 // UDP extension message Set My Call, see Network/NetworkMessage.hpp
 void MainWindow::remote_set_my_call (QString const& call)
 {
-  // the station must be idle, so that no message goes out with a
-  // mix of two callsigns
-  if (m_transmitting || m_tune || m_auto)
+  // no transmission may go out with a mix of two callsigns: ignore the
+  // message while WSJT-X transmits or tunes, also from the moment the
+  // PTT goes on (the Tx message text is read then)
+  if (m_transmitting || m_tune || g_iptt)
     {
-      qDebug () << "Set My Call ignored, transmitting, tuning or Enable Tx on";
+      qDebug () << "Set My Call ignored, transmitting or tuning";
+      statusUpdate ();
+      return;
+    }
+  // with Enable Tx on, only a CQ run may change the callsign: the next
+  // CQ then goes out with the new callsign. In a QSO the messages to the
+  // partner must keep one callsign, so the message is ignored there.
+  if (m_auto && !(6 == m_ntx && CALLING == m_QSOProgress))
+    {
+      qDebug () << "Set My Call ignored, Enable Tx on and not in a CQ run";
       statusUpdate ();
       return;
     }

@@ -149,8 +149,8 @@ The temporary callsign is for an antenna A/B test that uses two callsigns. PSKRe
 
 WSJT-X ignores the message in these cases:
 
-1. WSJT-X transmits or tunes.
-2. "Enable Tx" is on.
+1. WSJT-X transmits or tunes. This starts when the PTT goes on, because WSJT-X reads the Tx message text then.
+2. "Enable Tx" is on and the station is not in a CQ run. A CQ run means that Tx6 (the CQ) is the selected Tx message and no QSO is in progress. In a QSO, all messages to the partner keep one callsign.
 3. A special operating activity is selected in Settings, for example Fox, Hound, or a contest.
 4. Call is not a callsign. A callsign has 1 to 3 parts of letters and digits, separated by `/`. It has 3 to 15 characters in all, with at least one digit and one letter. The compare ignores case.
 
@@ -163,7 +163,7 @@ An empty Call, or a Call equal to the configured callsign, clears the temporary 
 If the callsign in use changes, WSJT-X does these steps:
 
 1. It calculates the base callsign and the CW ID again, and enables or disables Tx1, as for a new callsign in the Settings dialog.
-2. It generates the standard messages, Tx5 and Tx6 included. The selected Tx message does not change.
+2. It generates the standard messages, Tx5 and Tx6 included. The selected Tx message does not change. In a CQ run with "Enable Tx" on, the next CQ thus goes out with the new callsign, and "Enable Tx" stays on. A client that changes the callsign between two CQs of a run therefore does not have to stop the run.
 3. While a temporary callsign is set, the status bar shows `Call override: <call>`.
 
 WSJT-X sends a Status message at once. It also sends it when it ignores the message, or when the callsign does not change. The "DE call" field of this Status always gives the callsign in use. Thus a client sends Set My Call and then waits for a Status with the requested DE call.
@@ -185,7 +185,7 @@ Before the test, stop every other program that uses the UDP server port, for exa
 5. Make sure that the Tx6 message is `CQ DL9ET/P JO32`, or the CQ with your grid. With `DL9ET/A`, the Tx6 message is `CQ DL9ET/A` without the grid, and the messages to a DX call show `<...>` around one of the callsigns.
 6. Make sure that the status bar shows `Call override: DL9ET/P`.
 7. Open Settings. Make sure that the callsign field shows `DL9ET`. Click Cancel.
-8. Set "Enable Tx" on and run the script with the call `DL9ET`. Make sure that the Status still has the DE call `DL9ET/P`, because WSJT-X ignores the message.
+8. Call CQ with "Enable Tx" on. In a receive period, run the script with the call `DL9ET`. Make sure that the Status has the DE call `DL9ET`, that "Enable Tx" stays on, and that the next CQ is `CQ DL9ET <grid>`. Then double-click a decode to start a QSO, and run the script with the call `DL9ET/P` in a receive period. Make sure that the Status still has the DE call `DL9ET`, because WSJT-X ignores the message in a QSO.
 9. Set "Enable Tx" off. Run the script with the call `DL9ET//P`, which is not a callsign. Make sure that the Status still has the DE call `DL9ET/P`. Then run the script with the call `DL9ET/A`, and make sure that the DE call is `DL9ET/A`.
 10. Restart WSJT-X. Make sure that the DE call is `DL9ET` and that the status bar shows no override.
 
