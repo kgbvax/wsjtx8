@@ -627,11 +627,13 @@
  *      than /P or /R makes a nonstandard callsign, which the 77-bit
  *      messages send in full in CQ and as a hash in replies, as when
  *      the operator sets it in the Settings dialog. The
- *      message is ignored while WSJT-X transmits or
- *      tunes, while "Enable Tx" is on, and while a special operating
+ *      message is ignored while WSJT-X transmits or tunes (from
+ *      PTT on), while "Enable Tx" is on outside a CQ run (Tx6
+ *      selected, no QSO in progress), and while a special operating
  *      activity (Fox, Hound, a contest) is selected. On a change the
  *      base callsign, the CW ID and the standard messages are
- *      generated again, and the selected Tx message does not change.
+ *      generated again, and the selected Tx message does not change,
+ *      so in a CQ run the next CQ goes out with the new callsign.
  *      A Status message follows at once, also when the message is
  *      ignored or changes nothing, so that the "DE call" of that
  *      Status gives the callsign in use. The PSKReporter receiver
