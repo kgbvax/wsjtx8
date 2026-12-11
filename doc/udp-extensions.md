@@ -48,6 +48,16 @@ While the option is off, WSJT-X ignores all incoming messages, the extensions in
 
 WSJT-X does not report the state of this option. If a client sends a message and nothing changes, examine this option first.
 
+## Reply to a filtered decode
+
+This fork changes one behavior of the stock message Reply (4). The message has the same fields.
+
+If a Reply describes a prior decode, WSJT-X acts on it. Stock WSJT-X looks for that decode only in the Band Activity window. The "CQ only" filter keeps every line without a CQ out of that window, but WSJT-X still sends the line to the clients. With "CQ only" on, a Reply to a station that calls you ("DC2W UA1AQC KO59") thus has no effect. WSJT-X does not tell the client.
+
+This fork also keeps the last 1000 decode lines that it sent to the clients as Decode messages. If the Band Activity window does not have the line of a Reply, WSJT-X looks in these lines. A Reply to each decode that a client received thus works, whatever the display filters hide. `Network/SentDecodes.hpp` holds the list.
+
+The other filters, for example the blacklist, Hide B4, and the continent filters, also keep the decode from the clients. A client cannot reply to such a decode, because it never receives it.
+
 ## Extensions (50, out)
 
 WSJT-X sends this message directly after each Heartbeat. A Heartbeat goes out every 15 seconds and when the network connection starts.
@@ -247,3 +257,5 @@ ad bc cb da  00 00 00 03  00 00 00 37
 ## Tests
 
 `tests/test_message_client_extensions.cpp` is a Qt test. It talks to a `MessageClient` over the loop-back interface. It makes sure that the type numbers are correct, that the announcement follows the Heartbeat, and that the client ignores the extensions while "Accept UDP requests" is off.
+
+`tests/test_sent_decodes.cpp` is a Qt test of the list of sent decodes. It makes sure that the line of a Reply matches a sent decode only when all fields match, also with AP information. It also makes sure that a full list drops its oldest line.

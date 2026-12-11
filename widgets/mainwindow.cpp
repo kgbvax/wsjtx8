@@ -13330,21 +13330,26 @@ void MainWindow::replyToCQ (QTime time, qint32 snr, float delta_time, quint32 de
     .arg (delta_frequency, 4)
     .arg (mode, -2)
     .arg (text);
+  // the same line with -0.0 delta time
+  auto minus_zero_line = format_string
+    .arg (time_string)
+    .arg (snr, 3)
+    .arg ('-' + QString::number (delta_time, 'f', 1), 4)
+    .arg (delta_frequency, 4)
+    .arg (mode, -2)
+    .arg (text);
   QTextCursor start {ui->decodedTextBrowser->document ()};
   start.movePosition (QTextCursor::End);
-  auto cursor = ui->decodedTextBrowser->document ()->find (message_line, start, QTextDocument::FindBackward);
-  if (cursor.isNull ())
+  auto found = !ui->decodedTextBrowser->document ()->find (message_line, start, QTextDocument::FindBackward).isNull ()
+    || !ui->decodedTextBrowser->document ()->find (minus_zero_line, start, QTextDocument::FindBackward).isNull ();
+  if (!found)
     {
-      // try again with with -0.0 delta time
-      cursor = ui->decodedTextBrowser->document ()->find (format_string
-                                                          .arg (time_string)
-                                                          .arg (snr, 3)
-                                                          .arg ('-' + QString::number (delta_time, 'f', 1), 4)
-                                                          .arg (delta_frequency, 4)
-                                                          .arg (mode, -2)
-                                                          .arg (text), start, QTextDocument::FindBackward);
+      // A display filter, for example "CQ only", keeps the line out of
+      // the Band Activity window. The client received it as a Decode,
+      // see Network/SentDecodes.hpp.
+      found = m_sentDecodes.contains (message_line) || m_sentDecodes.contains (minus_zero_line);
     }
-  if (!cursor.isNull ())
+  if (found)
     {
       if (m_config.udpWindowToFront ())
         {
@@ -13436,6 +13441,9 @@ void MainWindow::postDecode (bool is_new, QString const& message)
   auto const& parts = decode.left (22).split (' ', SkipEmptyParts);
   if (parts.size () >= 5)
     {
+      // a Reply to this decode must work also when a display filter
+      // hides it in the Band Activity window
+      m_sentDecodes.add (decode);
       auto has_seconds = parts[0].size () > 4;
       m_messageClient->decode (is_new
                                , QTime::fromString (parts[0], has_seconds ? "hhmmss" : "hhmm")
