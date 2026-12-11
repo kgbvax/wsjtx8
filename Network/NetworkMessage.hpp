@@ -279,6 +279,10 @@
  *      initiation the rest  of the QSO is carried  out manually using
  *      the normal WSJT-X user interface.
  *
+ *      This fork also accepts a Reply to a decode that it sent to the
+ *      clients but that a display filter, for example "CQ only", keeps
+ *      out of the "Band activity" window, see doc/udp-extensions.md.
+ *
  *      The  Modifiers   field  allows  the  equivalent   of  keyboard
  *      modifiers to be sent "as if" those modifier keys where pressed
  *      while  double-clicking  the  specified  decoded  message.  The
